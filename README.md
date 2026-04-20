@@ -1,66 +1,52 @@
-# Coronavirus - (COVID-19) Full Stack Application
-The idea behind this application is to displays the statistics of Coronavirus COVID-19 around the world and the data are being collected from [Johns Hopkins University Center for Systems Science and Engineering JHU CSSE](https://github.com/CSSEGISandData/COVID-19/tree/master/csse_covid_19_data) and it updates the cases constantly on this website around the world. 
+# Indian Diaspora Tracker - Full Stack Application
 
-## Technical Overview
-This is a full-stack application which runs react.js in front-end and node.js in the back-end and it parses the data from [JHU CSSE](https://github.com/CSSEGISandData/COVID-19/tree/master/csse_covid_19_data) and stored in MongoDB database.
+The Indian Diaspora Tracker is a modern visualization tool designed to showcase the global distribution of Non-Resident Indians (NRIs) and Persons of Indian Origin (PIOs). This application provides insights into where the vibrancy of India extends across the world, tracking statistics across more than 50 countries.
 
-And it uses Mapbox to populate the coordinates on the map using GeoJSON format.
+## Key Features
+- **Global Visualization**: A real-time, interactive world map (powered by Leaflet) showing diaspora clusters.
+- **Detailed Statistics**: Comprehensive breakdown of Total, NRI, and PIO populations per country.
+- **Search & Filter**: Fast, responsive search to find specific country diaspora details.
+- **Insights (Blog)**: Integrated insights section highlighting the economic and cultural impact of Indians globally.
+- **Modern UI**: Polished design using the Indian Saffron, White, and Green color palette.
 
-<img src="Screenshots/covid19.png"/>
+## Project Structure
+- **Frontend**: React.js with Redux for state management.
+- **Backend**: Node.js with Express serving curated diaspora statistics.
+- **Map Engine**: Leaflet (OpenStreetMap) - No API tokens required!
 
-### Website Link
-[https://covid19.hackbotone.com](https://covid19.hackbotone.com)
+## Installation & Setup
 
-### MongoDB sample database import command
-After git clone import the dummy statistics into your local MongoDB database, which will help you to start the project.
-
-``````````````````````````
-git clone https://github.com/anshumanpattnaik/covid19-full-stack-application.git
-
-cd covid19-full-stack-application
-
-mongod (Start MongoDB database)
-
-mongoimport --uri "mongodb://127.0.0.1:27017/covid-19" --collection covid_statistics --file dummy_statistics.json
-``````````````````````````
-
-### Server Installation
-``````````````````````````
+### 1. Server Installation
+```bash
 cd server 
 npm install
 npm start
-``````````````````````````
-Open [http://localhost:9000](http://localhost:9000) to view it in the browser.
+```
+The backend server will listen on [http://localhost:9000](http://localhost:9000).
 
-### Client Installation
-``````````````````````````
+### 2. Client Installation
+```bash
 cd client 
 npm install
+# Use this flag for newer Node.js versions
+export NODE_OPTIONS="--openssl-legacy-provider"
 npm start
-``````````````````````````
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+```
+Open [http://localhost:3000](http://localhost:3000) to view the tracker.
 
-### Change the constants values in Client app
-````````````````````````````````````````````````
-export const BASE_URL = `http://YOUR_LOCAL_IP_ADDRESS:9000`;
-export const MAPBOX_ACCESS_TOKEN = `YOUR_MAPBOX_API_TOKEN`;
-````````````````````````````````````````````````
+## Mock Data
+The application uses local mock data to ensure high reliability. You can update the data in:
+`server/diaspora_data.json`
 
-### MAPBOX Styles
-These two below styles i have made public and it should work when you use your own MAPBOX_API_TOKEN
-````````````````````````````````````````````````
-mapbox://styles/hackbotone/ck8vtayrp0x5f1io3sakcmpnv
-mapbox://styles/hackbotone/ck8vt8vdj2fz91ilax6nwtins
-````````````````````````````````````````````````
+## Technology Stack
+- **React.js** (Frontend)
+- **Node.js / Express** (Backend)
+- **Leaflet** (Interactive Maps)
+- **Google Material Icons** (Assets)
+- **FlagCDN** (High-quality Country Flags)
 
-### Note
-If you face any problem or have any suggestion on improving the code then feel free to raise an issue.
+## License
+This project is licensed under the [MIT License](LICENSE)
 
-### Blog & Youtube explanation
-[https://hackbotone.com/blog/covid-19-full-stack-application](https://hackbotone.com/blog/covid-19-full-stack-application)
-
-[https://www.youtube.com/watch?v=dth5jfLDuus&t=16s](https://www.youtube.com/watch?v=dth5jfLDuus&t=16s)
-
-### Website Design & Developed by
-[Anshuman Pattnaik](https://www.linkedin.com/in/anshuman123/)
-
+---
+*Developed as a visualization of the global Indian community.*

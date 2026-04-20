@@ -9,7 +9,7 @@ const setActionReducer = (state = initialState, action) => {
       case SET_ACTION: {
         const newState = {
           ...state,
-          action: action.payload,
+          action: action.payload.action,
         };
         return newState;
       }

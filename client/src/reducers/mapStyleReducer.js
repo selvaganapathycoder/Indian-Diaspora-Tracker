@@ -1,7 +1,7 @@
 import {MAP_STYLE} from '../actions/constants';
 
 const initialState = {
-  style: 'mapbox://styles/hackbotone/ck8vtayrp0x5f1io3sakcmpnv',
+  style: 'mapbox://styles/mapbox/dark-v10',
 };
 
 const mapStyleReducer = (state = initialState, action) => {
@@ -9,7 +9,7 @@ const mapStyleReducer = (state = initialState, action) => {
       case MAP_STYLE: {
         const newState = {
           ...state,
-          style: action.payload,
+          style: action.payload.style,
         };
         return newState;
       }

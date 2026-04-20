@@ -1,7 +1,7 @@
 {
-  "name": "coronavirus-project-api",
+  "name": "indian-diaspora-tracker-api",
   "version": "1.0.0",
-  "description": "Coronavirus Server Api",
+  "description": "Indian Diaspora Tracker API",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
@@ -11,10 +11,6 @@
   "license": "ISC",
   "dependencies": {
     "cors": "^2.8.5",
-    "csv-parser": "^2.3.2",
-    "express": "^4.17.1",
-    "mongodb": "^3.5.5",
-    "node-cron": "^2.0.3",
-    "request": "^2.88.2"
+    "express": "^4.17.1"
   }
 }

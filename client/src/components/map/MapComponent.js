@@ -1,145 +1,132 @@
 import React, { createRef, Component } from 'react';
-import mapboxgl from "mapbox-gl";
-import "mapbox-gl/dist/mapbox-gl.css";
-
 import { connect } from 'react-redux';
+import { MAP_FLY_ACTION } from '../../actions/constants';
 
-import { MAPBOX_ACCESS_TOKEN, MAP_STYLE_ACTION, MAP_FLY_ACTION } from '../../actions/constants';
-
-mapboxgl.accessToken = MAPBOX_ACCESS_TOKEN;
+/* global L */
 
 var map = null;
+var markersGroup = null;
+var tileLayer = null;
 
 class MapComponent extends Component {
     constructor(props) {
         super(props);
         this.state = {
-            map: null,
             matches: window.matchMedia("(min-width: 1000px)").matches
         }
     }
-    mapboxElRef = createRef();
+    mapElRef = createRef();
 
     componentDidMount() {
-        var mapStyle = JSON.parse(JSON.stringify(this.props.style)).style;
-        map = new mapboxgl.Map({
-            container: this.mapboxElRef.current,
-            style: mapStyle,
-            center: [16, 27],
-            zoom: 2,
-        });
-        this.renderMap(map);
+        if (typeof L === 'undefined') {
+            console.error('Leaflet is not loaded from CDN');
+            return;
+        }
+
+        if (map) {
+            map.remove();
+        }
+
+        map = L.map(this.mapElRef.current).setView([20, 0], 2);
+
+        this.updateTileLayer();
+        markersGroup = L.layerGroup().addTo(map);
+        this.fetchMarkers();
     }
 
-    renderMap = (map) => {
-        var nav = new mapboxgl.NavigationControl();
-        map.addControl(nav, this.state.matches?'bottom-right':'top-right');
+    componentDidUpdate(prevProps) {
+        if (prevProps.style !== this.props.style) {
+            this.updateTileLayer();
+        }
+    }
 
-        fetch('https://covid19-api.hackbotone.com/markers.geojson')
+    updateTileLayer = () => {
+        if (!map) return;
+        
+        if (tileLayer) {
+            map.removeLayer(tileLayer);
+        }
+
+        const mapStyleObj = this.props.style || {};
+        const styleString = mapStyleObj.style || '';
+        const isDark = styleString.toLowerCase().includes('dark');
+        
+        const url = isDark 
+            ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+            : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+            
+        const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
+        tileLayer = L.tileLayer(url, { 
+            attribution,
+            maxZoom: 19
+        }).addTo(map);
+    }
+
+    fetchMarkers = () => {
+        fetch('http://localhost:9000/markers.geojson')
             .then(response => response.json())
-            .then(data =>
-                map.once('load', function () {
-                    map.addSource('points', {
-                        type: 'geojson',
-                        data: {
-                            type: 'FeatureCollection',
-                            features: data
-                        }
-                    });
-                    map.addLayer({
-                        id: 'circles',
-                        source: 'points',
-                        type: 'circle',
-                        paint: {
-                            'circle-opacity': 0.75,
-                            'circle-radius': [
-                                'interpolate', ['linear'],
-                                ['get', 'total_cases'],
-                                1,
-                                4,
-                                1000,
-                                8,
-                                4000,
-                                10,
-                                8000,
-                                14,
-                                12000,
-                                18,
-                                100000,
-                                40,
-                                250000,
-                                100
-                            ],
-                            'circle-color': '#EA240F'
-                        }
-                    });
-                    const popup = new mapboxgl.Popup({
-                        closeButton: false,
-                        closeOnClick: false
-                    });
+            .then(data => {
+                if (markersGroup) {
+                    markersGroup.clearLayers();
+                    data.forEach(feature => {
+                        const [lng, lat] = feature.geometry.coordinates;
+                        const props = feature.properties;
+                        
+                        const circle = L.circleMarker([lat, lng], {
+                            radius: Math.min(Math.max(props.total_cases / 100000, 6), 30),
+                            fillColor: "#FF9933",
+                            color: "#FFF",
+                            weight: 1,
+                            opacity: 1,
+                            fillOpacity: 0.7
+                        });
 
-                    let previous_id;
+                        const popupContent = `
+                            <div style="font-family: 'Roboto', sans-serif; min-width: 150px;">
+                                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
+                                    <img src="${props.flag}" style="width: 25px; height: 15px; border-radius: 2px; border: 1px solid #ccc;"/>
+                                    <h4 style="margin: 0; color: #333;">${props.name}</h4>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                                    <span style="color: #666;">Total:</span> <strong style="color: #000;">${props.confirmed.toLocaleString()}</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                                    <span style="color: #666;">NRIs:</span> <strong style="color: #000;">${props.deaths.toLocaleString()}</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="color: #666;">PIOs:</span> <strong style="color: #000;">${props.recovered.toLocaleString()}</strong>
+                                </div>
+                            </div>
+                        `;
 
-                    map.on('mousemove', 'circles', (e) => {
-                        const key = e.features[0].properties.key;
-                        if (key !== previous_id) {
-                            const { name, confirmed, deaths, recovered } = e.features[0].properties;
-                            map.getCanvas().style.cursor = 'pointer';
-
-                            const coordinates = e.features[0].geometry.coordinates.slice();
-                            const HTML = `<html> <style type="text/css"> @import url('https://fonts.googleapis.com/css2?family=Lato&family=Roboto:ital,wght@0,400;0,500;1,300&display=swap'); body { font-family: 'Roboto', sans-serif; font-family: 'Lato', sans-serif; } .header-title { font-family: 'Roboto', sans-serif; font-family: 'Lato', sans-serif; font-size: 15px; font-weight: bold; color: #000000; } .flex-container { height: 30px; display: flex; flex-wrap: nowrap; } .dot-container { width: 20px; height: 30px; display: flex; justify-content: center; align-items: center; } .title-container { width: 95px; height: 30px; display: flex; align-items: center; } .statistics-container { width: 80px; height: 30px; display: flex; justify-content: flex-end; align-items: center; } .confirmed-dot { width: 8px; height: 8px; border-radius: 50px; background-color: #DA1400; } .deaths-dot { width: 8px; height: 8px; border-radius: 50px; background-color: #525252; } .recovered-dot { width: 8px; height: 8px; border-radius: 50px; background-color: #3BD202; } .statistics-label { font-family: 'Roboto', sans-serif; font-size: 12px; } .statistics-count { font-family: 'Roboto', sans-serif; font-size: 12px; } </style> <body> <table cellpadding=0 cellspacing=0 border="0" width="200" height="40"> <tr> <td align="center" "> <span class=" header-title ">${name}</span> </td> </tr> </table> <table cellpadding=0 cellspacing=0 border="0" width="200" height="90"> <tr> <td align="center" class="flex-container"> <div class="dot-container"><div class="confirmed-dot"></div></div> <div class="title-container"><span class="statistics-label">Confirmed</span></div> <div class="statistics-container"><span class="statistics-count">${confirmed}</span></div> </td> </tr> <tr> <td align="center" class="flex-container"> <div class="dot-container"><div class="deaths-dot"></div></div> <div class="title-container"><span class="statistics-label">Deaths</span></div> <div class="statistics-container"><span class="statistics-count">${deaths}</span></div> </td> </tr> <tr> <td align="center" class="flex-container"> <div class="dot-container"><div class="recovered-dot"></div></div> <div class="title-container"><span class="statistics-label">Recovered</span></div> <div class="statistics-container"><span class="statistics-count">${recovered}</span></div> </td> </tr> </table> </body> </html>`;
-
-                            while (Math.abs(e.lngLat.lng - coordinates[0]) > 180) {
-                                coordinates[0] += e.lngLat.lng > coordinates[0] ? 360 : -360;
-                            }
-                            popup.setLngLat(coordinates).setHTML(HTML).addTo(map);
-                        }
+                        circle.bindPopup(popupContent);
+                        circle.addTo(markersGroup);
                     });
-
-                    map.on('mouseleave', 'circles', function () {
-                        previous_id = undefined;
-                        map.getCanvas().style.cursor = '';
-                        popup.remove();
-                    });
-                })
-            );
+                }
+            })
+            .catch(err => console.error('Error fetching markers:', err));
     }
 
     render() {
-        var actionType = JSON.parse(JSON.stringify(this.props.action)).action;
-        if(actionType.action !== undefined){
-            var action = actionType.action;
-            var mapStyle = JSON.parse(JSON.stringify(this.props.style)).style;
-            var statistics = JSON.parse(JSON.stringify(this.props.countryStatistics)).statistics;
+        const actionProp = this.props.action || {};
+        const action = actionProp.action || '';
+        
+        const statisticsProp = this.props.countryStatistics || {};
+        const statistics = statisticsProp.statistics || {};
 
-            if (mapStyle.style !== undefined && action === MAP_STYLE_ACTION) {
-                map = new mapboxgl.Map({
-                    container: this.mapboxElRef.current,
-                    style: mapStyle.style,
-                    center: [16, 27],
-                    zoom: 2,
+        if (map !== null && action === MAP_FLY_ACTION) {
+            if (statistics.item !== undefined) {
+                const [lng, lat] = statistics.item;
+                map.flyTo([lat, lng], 5, {
+                    duration: 1.5
                 });
-                this.renderMap(map);
-            }
-            if (map !== null && action === MAP_FLY_ACTION) {
-                if (statistics.item !== undefined) {
-                    map.flyTo({
-                        center: statistics.item,
-                        zoom: 4,
-                        bearing: 0,
-                        speed: 1,
-                        curve: 1,
-                        easing: function (t) {
-                            return t;
-                        },
-                        essential: true
-                    });
-                }
             }
         }
+
         return (
-            <div className="mapbox-container">
-                <div className="mapBox" ref={this.mapboxElRef} />
+            <div className="mapbox-container" style={{ zIndex: 0 }}>
+                <div id="map" className="mapBox" ref={this.mapElRef} style={{ width: '100%', height: '100%', background: '#f0f0f0' }} />
             </div>
         );
     }
